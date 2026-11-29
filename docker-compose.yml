@@ -1,0 +1,41 @@
+# docker compose up -d --build
+# Хост Ubuntu Server 26.04 + Docker Engine + Compose plugin.
+name: remnawave-tg-bot
+
+services:
+  remnawave-tg-bot:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    image: remnawave-tg-bot:latest
+    container_name: remnawave-tg-bot
+    restart: unless-stopped
+    init: true
+    stop_signal: SIGINT
+    stop_grace_period: 20s
+
+    # Секреты не копируются в образ; передаются окружением.
+    env_file:
+      - .env
+
+    environment:
+      PYTHONUNBUFFERED: "1"
+      PYTHONDONTWRITEBYTECODE: "1"
+      PYTHONIOENCODING: UTF-8
+      LANG: C.UTF-8
+      TZ: UTC
+
+    # Бот только исходящие HTTPS к Telegram/Remnawave; портов наружу не открывает.
+    read_only: true
+    tmpfs:
+      - /tmp
+    security_opt:
+      - no-new-privileges:true
+    cap_drop:
+      - ALL
+
+    logging:
+      driver: json-file
+      options:
+        max-size: "10m"
+        max-file: "3"

@@ -1,0 +1,52 @@
+[Unit]
+Description=Remnawave Telegram status bot
+Documentation=https://docs.rw/api/
+After=network-online.target
+Wants=network-online.target
+StartLimitIntervalSec=60
+StartLimitBurst=5
+
+[Service]
+Type=simple
+User=remnawave
+Group=remnawave
+WorkingDirectory=/opt/remnawave-tg-bot
+
+# Секреты лежат только в .env (chmod 600, владелец remnawave).
+# systemd также передаёт их окружением; python-dotenv не перезаписывает уже заданные переменные.
+EnvironmentFile=/opt/remnawave-tg-bot/.env
+
+Environment=PYTHONUNBUFFERED=1
+Environment=PYTHONDONTWRITEBYTECODE=1
+Environment=PYTHONIOENCODING=UTF-8
+Environment=LANG=C.UTF-8
+Environment=TZ=UTC
+
+ExecStart=/opt/remnawave-tg-bot/.venv/bin/python /opt/remnawave-tg-bot/bot.py
+
+Restart=on-failure
+RestartSec=5
+KillSignal=SIGINT
+TimeoutStopSec=20
+SyslogIdentifier=remnawave-tg-bot
+
+# Логи в journalctl.
+StandardOutput=journal
+StandardError=journal
+
+# Базовое усиление безопасности. Боту достаточно исходящих сетевых соединений.
+NoNewPrivileges=true
+PrivateTmp=true
+ProtectHome=true
+ProtectSystem=strict
+ProtectKernelTunables=true
+ProtectKernelModules=true
+ProtectControlGroups=true
+RestrictSUIDSGID=true
+RestrictRealtime=true
+RestrictAddressFamilies=AF_INET AF_INET6 AF_UNIX
+ReadOnlyPaths=/opt/remnawave-tg-bot
+LockPersonality=true
+
+[Install]
+WantedBy=multi-user.target
